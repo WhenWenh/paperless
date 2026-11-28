@@ -1,23 +1,28 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { ValidationService } from '@core/services/validation.service';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { App } from './app';
 
 describe('App', () => {
-  beforeEach(async () => {
+  it('should load validation rules on startup', async () => {
+    const loadRules = vi.fn(() =>
+      of({
+        maxTitleLength: 100,
+        maxFileSize: 1024,
+        allowedContentTypes: ['application/pdf'],
+      }),
+    );
+
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter([]), { provide: ValidationService, useValue: { loadRules } }],
     }).compileComponents();
-  });
 
-  it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+    fixture.detectChanges();
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, webui');
+    expect(loadRules).toHaveBeenCalledOnce();
   });
 });
