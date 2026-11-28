@@ -45,7 +45,7 @@ li {
   justify-content: space-between;
   align-items: center;
   background: var(--color-surface);
-  margin-bottom: .75rem;
+  margin-bottom: 0.75rem;
   padding: 0 1rem;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -54,10 +54,10 @@ li {
 .delete-btn {
   background: transparent;
   color: var(--color-danger);
-  padding: .25rem .5rem;
+  padding: 0.25rem 0.5rem;
   font-size: 1.2rem;
 }
 
 .delete-btn:hover {
-  background: #FFEBEE;
+  background: #ffebee;
 }

@@ -6,13 +6,9 @@ import { AuthService } from '@core/services/auth.service';
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [
-    RouterLink,
-    RouterLinkActive,
-    AsyncPipe
-  ],
+  imports: [RouterLink, RouterLinkActive, AsyncPipe],
   templateUrl: './sidebar.component.html',
-  styleUrl: './sidebar.component.css'
+  styleUrl: './sidebar.component.css',
 })
 export class SidebarComponent {
   private readonly auth = inject(AuthService);

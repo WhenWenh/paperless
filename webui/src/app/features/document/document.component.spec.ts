@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 
@@ -24,7 +21,7 @@ function documentWith(summary: string | null): DocumentResponse {
     createdAt: '2026-11-21T10:00:00Z',
     updatedAt: '2026-11-21T10:00:00Z',
     tagId: null,
-    tagName: null
+    tagName: null,
   };
 }
 
@@ -43,10 +40,10 @@ describe('DocumentComponent', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            snapshot: { paramMap: { get: () => DOCUMENT_ID } }
-          }
-        }
-      ]
+            snapshot: { paramMap: { get: () => DOCUMENT_ID } },
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DocumentComponent);
@@ -90,14 +87,11 @@ describe('DocumentComponent', () => {
 
     component.refreshSummary();
 
-    httpMock.expectOne(DOCUMENT_URL)
-      .flush(documentWith('Generated in the meantime.'));
+    httpMock.expectOne(DOCUMENT_URL).flush(documentWith('Generated in the meantime.'));
     fixture.detectChanges();
 
-    expect(component.document()?.summary)
-      .toBe('Generated in the meantime.');
-    expect(fixture.nativeElement.textContent)
-      .toContain('Generated in the meantime.');
+    expect(component.document()?.summary).toBe('Generated in the meantime.');
+    expect(fixture.nativeElement.textContent).toContain('Generated in the meantime.');
     expect(component.refreshingSummary()).toBe(false);
   });
 
@@ -106,10 +100,9 @@ describe('DocumentComponent', () => {
 
     component.refreshSummary();
 
-    httpMock.expectOne(DOCUMENT_URL).flush(
-      { message: 'boom' },
-      { status: 500, statusText: 'Server Error' }
-    );
+    httpMock
+      .expectOne(DOCUMENT_URL)
+      .flush({ message: 'boom' }, { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
     expect(component.summaryError()).toBe('Could not refresh the summary.');
