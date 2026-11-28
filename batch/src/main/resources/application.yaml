@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: paperless-batch
+  main:
+    web-application-type: none
+
+batch:
+  cron: "0 0 1 * * *"
+  zone: "Europe/Vienna"
+  input-dir: "/data/input"
+  archive-dir: "/data/archive"
+  filename-pattern: "access-*.xml"
