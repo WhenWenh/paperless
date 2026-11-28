@@ -22,6 +22,7 @@
         <module>api</module>
         <module>ocr</module>
         <module>genai</module>
+        <module>batch</module>
     </modules>
 
     <dependencies>
