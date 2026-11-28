@@ -11,11 +11,17 @@
   <form [formGroup]="form" (ngSubmit)="upload()" novalidate [attr.aria-busy]="isUploading()">
     <div class="form-group">
       <label for="title">Document Title *</label>
-      <input #titleInput id="title" type="text" formControlName="title"
-        placeholder="Enter document title" aria-required="true"
+      <input
+        #titleInput
+        id="title"
+        type="text"
+        formControlName="title"
+        placeholder="Enter document title"
+        aria-required="true"
         [class.invalid]="fieldError('title')"
         [attr.aria-invalid]="!!fieldError('title')"
-        [attr.aria-describedby]="fieldError('title') ? 'title-error' : null">
+        [attr.aria-describedby]="fieldError('title') ? 'title-error' : null"
+      />
       @if (fieldError('title'); as message) {
         <p id="title-error" class="field-error" role="alert">{{ message }}</p>
       }
@@ -23,15 +29,24 @@
 
     <div class="form-group">
       <label for="choose-file">Select File *</label>
-      <input #fileInput id="file" type="file" hidden
+      <input
+        #fileInput
+        id="file"
+        type="file"
+        hidden
         [disabled]="isUploading()"
-        (change)="onFileSelected($event)">
+        (change)="onFileSelected($event)"
+      />
       <div class="file-picker" [class.invalid]="fieldError('file')">
-        <button #fileButton id="choose-file" type="button"
+        <button
+          #fileButton
+          id="choose-file"
+          type="button"
           [disabled]="isUploading()"
           (click)="fileInput.click()"
           [attr.aria-invalid]="!!fieldError('file')"
-          [attr.aria-describedby]="fieldError('file') ? 'file-name file-error' : 'file-name'">
+          [attr.aria-describedby]="fieldError('file') ? 'file-name file-error' : 'file-name'"
+        >
           Choose File
         </button>
         <span id="file-name" aria-live="polite">

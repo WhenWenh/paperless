@@ -1,42 +1,23 @@
-import {
-  OpenIdConfiguration
-} from 'angular-auth-oidc-client';
+import { OpenIdConfiguration } from 'angular-auth-oidc-client';
 
-import {
-  environment
-} from '@env/environment';
-
+import { environment } from '@env/environment';
 
 export const oidcConfig: OpenIdConfiguration = {
+  authority: environment.oidc.authority,
 
-  authority:
-  environment.oidc.authority,
+  clientId: environment.oidc.clientId,
 
-  clientId:
-  environment.oidc.clientId,
+  redirectUrl: environment.oidc.redirectUrl,
 
-  redirectUrl:
-  environment.oidc.redirectUrl,
+  postLogoutRedirectUri: environment.oidc.postLogoutRedirectUri,
 
-  postLogoutRedirectUri:
-  environment.oidc.postLogoutRedirectUri,
+  scope: environment.oidc.scope,
 
-  scope:
-  environment.oidc.scope,
+  responseType: environment.oidc.responseType,
 
-  responseType:
-  environment.oidc.responseType,
+  silentRenew: true,
 
-  silentRenew:
-    true,
+  useRefreshToken: true,
 
-  useRefreshToken:
-    true,
-
-  secureRoutes: [
-
-    environment.apiUrl
-
-  ]
-
+  secureRoutes: [environment.apiUrl],
 };

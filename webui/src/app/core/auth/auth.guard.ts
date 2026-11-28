@@ -4,14 +4,11 @@ import { map } from 'rxjs';
 import { AuthService } from '@core/services/auth.service';
 
 export const authGuard = () => {
-
   const auth = inject(AuthService);
   const router = inject(Router);
 
   return auth.isAuthenticated$.pipe(
-
-    map(result => {
-
+    map((result) => {
       console.log('AUTH GUARD RESULT', result);
 
       if (result.isAuthenticated) {
@@ -21,6 +18,6 @@ export const authGuard = () => {
       auth.login();
 
       return false;
-    })
+    }),
   );
 };

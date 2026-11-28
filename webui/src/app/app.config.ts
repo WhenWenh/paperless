@@ -1,19 +1,13 @@
-import {
-  ApplicationConfig,
-  provideBrowserGlobalErrorListeners
-} from '@angular/core';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 
 import { provideRouter } from '@angular/router';
 
-import {
-  provideHttpClient,
-  withInterceptors
-} from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 
 import {
   provideAuth,
   withAppInitializerAuthCheck,
-  authInterceptor
+  authInterceptor,
 } from 'angular-auth-oidc-client';
 
 import { routes } from './app.routes';
@@ -25,15 +19,8 @@ export const appConfig: ApplicationConfig = {
 
     provideRouter(routes),
 
-    provideHttpClient(
-      withInterceptors([
-        authInterceptor()
-      ])
-    ),
+    provideHttpClient(withInterceptors([authInterceptor()])),
 
-    provideAuth(
-      { config: oidcConfig },
-      withAppInitializerAuthCheck()
-    )
-  ]
+    provideAuth({ config: oidcConfig }, withAppInitializerAuthCheck()),
+  ],
 };

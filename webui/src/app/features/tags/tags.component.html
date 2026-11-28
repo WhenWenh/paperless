@@ -2,9 +2,7 @@
   <h1>Tags</h1>
 
   <form class="add-tag" (ngSubmit)="addTag()">
-    <label for="new-tag-name">
-      Tag name:
-    </label>
+    <label for="new-tag-name"> Tag name: </label>
 
     <input
       id="new-tag-name"
@@ -15,11 +13,10 @@
       [disabled]="creating()"
       [class.invalid]="validationError()"
       [attr.aria-invalid]="!!validationError()"
-      [attr.aria-describedby]="validationError() ? 'new-tag-error' : null">
+      [attr.aria-describedby]="validationError() ? 'new-tag-error' : null"
+    />
 
-    <button
-      type="submit"
-      [disabled]="creating()">
+    <button type="submit" [disabled]="creating()">
       {{ creating() ? 'Adding...' : 'Add Tag' }}
     </button>
   </form>
@@ -55,7 +52,8 @@
             class="delete-btn"
             (click)="deleteTag(tag)"
             [disabled]="deletingId() === tag.id"
-            [attr.aria-label]="'Delete ' + tag.name">
+            [attr.aria-label]="'Delete ' + tag.name"
+          >
             ✕
           </button>
         </li>

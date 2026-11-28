@@ -17,11 +17,13 @@ describe('UploadComponent validation', () => {
       providers: [
         provideHttpClient(),
         { provide: DocumentService, useValue: { uploadDocument } },
-        { provide: TagService, useValue: { getTags: () => of([]) } }
-      ]
+        { provide: TagService, useValue: { getTags: () => of([]) } },
+      ],
     });
     vi.spyOn(TestBed.inject(ValidationService), 'getRules').mockReturnValue({
-      maxTitleLength: 20, maxFileSize: 100, allowedContentTypes: ['application/pdf']
+      maxTitleLength: 20,
+      maxFileSize: 100,
+      allowedContentTypes: ['application/pdf'],
     });
   });
 
@@ -33,7 +35,9 @@ describe('UploadComponent validation', () => {
     title.dispatchEvent(new Event('blur'));
     fixture.detectChanges();
     expect(title.classList.contains('invalid')).toBe(true);
-    expect(fixture.nativeElement.querySelector('#title-error').textContent).toContain('Please enter');
+    expect(fixture.nativeElement.querySelector('#title-error').textContent).toContain(
+      'Please enter',
+    );
     title.value = 'Invoice';
     title.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -43,7 +47,9 @@ describe('UploadComponent validation', () => {
   it('keeps upload clickable and shows both missing fields without a request', async () => {
     const fixture = TestBed.createComponent(UploadComponent);
     await fixture.whenStable();
-    const button = fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const button = fixture.nativeElement.querySelector(
+      'button[type="submit"]',
+    ) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     button.click();
     fixture.detectChanges();
@@ -56,7 +62,9 @@ describe('UploadComponent validation', () => {
     const fixture = TestBed.createComponent(UploadComponent);
     const component = fixture.componentInstance;
     component.form.controls.title.setValue('   ');
-    component.form.controls.file.setValue(new File(['abc'], 'bad.exe', { type: 'application/x-msdownload' }));
+    component.form.controls.file.setValue(
+      new File(['abc'], 'bad.exe', { type: 'application/x-msdownload' }),
+    );
     component.upload();
     expect(component.fieldError('title')).toContain('Please enter');
     expect(component.fieldError('file')).toContain('not allowed');
@@ -68,7 +76,9 @@ describe('UploadComponent validation', () => {
     uploadDocument.mockReturnValue(result);
     const component = TestBed.createComponent(UploadComponent).componentInstance;
     component.form.controls.title.setValue('Invoice');
-    component.form.controls.file.setValue(new File(['abc'], 'invoice.pdf', { type: 'application/pdf' }));
+    component.form.controls.file.setValue(
+      new File(['abc'], 'invoice.pdf', { type: 'application/pdf' }),
+    );
     component.upload();
     component.upload();
     expect(uploadDocument).toHaveBeenCalledTimes(1);

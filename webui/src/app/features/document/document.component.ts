@@ -1,10 +1,7 @@
 import { Component, ElementRef, OnInit, signal, ViewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import {ActivatedRoute, Router, RouterLink} from '@angular/router';
-import {
-  DocumentService,
-  DocumentResponse
-} from '@core/services/document.service';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DocumentService, DocumentResponse } from '@core/services/document.service';
 
 import { finalize } from 'rxjs';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +13,7 @@ import { TagService, TagResponse } from '@core/services/tag.service';
   standalone: true,
   imports: [RouterLink, DatePipe, FormsModule],
   templateUrl: './document.component.html',
-  styleUrl: './document.component.css'
+  styleUrl: './document.component.css',
 })
 export class DocumentComponent implements OnInit {
   readonly document = signal<DocumentResponse | null>(null);
@@ -79,20 +76,18 @@ export class DocumentComponent implements OnInit {
     this.loadTags();
 
     this.documentService.getDocument(id).subscribe({
-      next: document => {
+      next: (document) => {
         this.document.set(document);
         this.editedTitle.set(document.title);
         this.selectedTagId.set(document.tagId);
         this.loading.set(false);
       },
-      error: err => {
+      error: (err) => {
         this.error.set(
-          err.status === 404
-            ? 'Could not find document'
-            : 'Failed to load documents.'
+          err.status === 404 ? 'Could not find document' : 'Failed to load documents.',
         );
         this.loading.set(false);
-      }
+      },
     });
   }
 
@@ -115,26 +110,24 @@ export class DocumentComponent implements OnInit {
       .getDocument(doc.id)
       .pipe(finalize(() => this.refreshingSummary.set(false)))
       .subscribe({
-        next: updated => {
+        next: (updated) => {
           this.document.set(updated);
         },
         error: () => {
           this.summaryError.set('Could not refresh the summary.');
-        }
+        },
       });
   }
 
   private loadTags(): void {
-    this.tagService
-      .getTags()
-      .subscribe({
-        next: tags => {
-          this.tags.set(tags);
-        },
-        error: () => {
-          this.tagError.set('Failed to load tags.');
-        }
-      });
+    this.tagService.getTags().subscribe({
+      next: (tags) => {
+        this.tags.set(tags);
+      },
+      error: () => {
+        this.tagError.set('Failed to load tags.');
+      },
+    });
   }
 
   startEditingTag(): void {
@@ -169,27 +162,20 @@ export class DocumentComponent implements OnInit {
     this.savingTag.set(true);
 
     this.documentService
-      .updateDocumentTag(
-        doc.id,
-        this.selectedTagId()
-      )
+      .updateDocumentTag(doc.id, this.selectedTagId())
       .pipe(finalize(() => this.savingTag.set(false)))
       .subscribe({
-        next: updated => {
+        next: (updated) => {
           this.document.set(updated);
           this.selectedTagId.set(updated.tagId);
           this.editingTag.set(false);
           this.successMessage.set(
-            updated.tagName
-              ? `Tag "${updated.tagName}" assigned.`
-              : 'Tag removed.'
+            updated.tagName ? `Tag "${updated.tagName}" assigned.` : 'Tag removed.',
           );
         },
-        error: err => {
-          this.tagError.set(
-            err.error?.message ?? 'Failed to update tag.'
-          );
-        }
+        error: (err) => {
+          this.tagError.set(err.error?.message ?? 'Failed to update tag.');
+        },
       });
   }
 
@@ -206,9 +192,7 @@ export class DocumentComponent implements OnInit {
       return;
     }
 
-    const existing = this.tags().find(tag =>
-      tag.name.toLowerCase() === name.toLowerCase()
-    );
+    const existing = this.tags().find((tag) => tag.name.toLowerCase() === name.toLowerCase());
 
     if (existing) {
       this.selectedTagId.set(existing.id);
@@ -222,20 +206,16 @@ export class DocumentComponent implements OnInit {
       .createTag(name)
       .pipe(finalize(() => this.creatingTag.set(false)))
       .subscribe({
-        next: tag => {
-          this.tags.update(current =>
-            [...current, tag].sort((first, second) =>
-              first.name.localeCompare(second.name)
-            )
+        next: (tag) => {
+          this.tags.update((current) =>
+            [...current, tag].sort((first, second) => first.name.localeCompare(second.name)),
           );
           this.selectedTagId.set(tag.id);
           this.newTagName.set('');
         },
-        error: err => {
-          this.tagError.set(
-            err.error?.message ?? 'Failed to create tag.'
-          );
-        }
+        error: (err) => {
+          this.tagError.set(err.error?.message ?? 'Failed to create tag.');
+        },
       });
   }
 
@@ -255,8 +235,7 @@ export class DocumentComponent implements OnInit {
       return;
     }
 
-    const validation =
-      this.validationService.validateTitle(title);
+    const validation = this.validationService.validateTitle(title);
     if (validation) {
       this.validationError.set(validation);
       return;
@@ -265,25 +244,18 @@ export class DocumentComponent implements OnInit {
     this.savingTitle.set(true);
     this.successMessage.set(null);
     this.documentService
-      .updateDocumentTitle(
-        doc.id,
-        title
-      )
+      .updateDocumentTitle(doc.id, title)
       .pipe(finalize(() => this.savingTitle.set(false)))
       .subscribe({
-        next: updated => {
+        next: (updated) => {
           this.document.set(updated);
           this.editedTitle.set(updated.title);
           this.editingTitle.set(false);
           this.successMessage.set('Title updated successfully.');
         },
-        error: err => {
-
-          this.serverError.set(
-            err.error?.message ??
-            'Failed to update title.'
-          );
-        }
+        error: (err) => {
+          this.serverError.set(err.error?.message ?? 'Failed to update title.');
+        },
       });
   }
 
@@ -317,18 +289,17 @@ export class DocumentComponent implements OnInit {
     this.deleteError.set(null);
     this.deleting.set(true);
 
-    this.documentService.deleteDocument(doc.id)
+    this.documentService
+      .deleteDocument(doc.id)
       .pipe(finalize(() => this.deleting.set(false)))
       .subscribe({
         next: () => {
           this.deleteDialog?.nativeElement.close();
           this.router.navigate(['/tagging']);
         },
-        error: err => {
-          this.deleteError.set(
-            err.error?.message ?? 'Failed to delete document.'
-          );
-        }
+        error: (err) => {
+          this.deleteError.set(err.error?.message ?? 'Failed to delete document.');
+        },
       });
   }
 }

@@ -11,22 +11,20 @@ export interface ValidationRules {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ValidationService {
-  private readonly apiUrl =
-    `${environment.apiUrl}/api/v1/config/validation`;
+  private readonly apiUrl = `${environment.apiUrl}/api/v1/config/validation`;
 
-  private readonly rules =
-    new BehaviorSubject<ValidationRules | null>(null);
+  private readonly rules = new BehaviorSubject<ValidationRules | null>(null);
 
   constructor(private readonly http: HttpClient) {}
 
   loadRules(): Observable<ValidationRules> {
     return this.http.get<ValidationRules>(this.apiUrl).pipe(
-      tap(rules => {
+      tap((rules) => {
         this.rules.next(rules);
-      })
+      }),
     );
   }
 
