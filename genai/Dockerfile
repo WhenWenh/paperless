@@ -9,6 +9,7 @@ COPY pom.xml .
 COPY api/pom.xml api/pom.xml
 COPY ocr/pom.xml ocr/pom.xml
 COPY genai/pom.xml genai/pom.xml
+COPY batch/pom.xml batch/pom.xml
 COPY share/pom.xml share/pom.xml
 
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
