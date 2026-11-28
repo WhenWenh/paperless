@@ -34,60 +34,48 @@ jobs:
         run: npm ci && npm run typecheck
         working-directory: mobile
 
-  test-java:
+  test:
     needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - run: bash ./mvnw --batch-mode test
 
-  test-go:
-    needs: lint
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        module: [ocr-go, genai-go]
-    defaults:
-      run:
-        working-directory: ${{ matrix.module }}
-    steps:
-      - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
         with:
-          go-version-file: ${{ matrix.module }}/go.mod
-          cache-dependency-path: ${{ matrix.module }}/go.sum
-      - run: go test ./...
+          go-version-file: ocr-go/go.mod
+          cache-dependency-path: |
+            ocr-go/go.sum
+            genai-go/go.sum
 
-  test-webui:
-    needs: lint
-    runs-on: ubuntu-latest
-    defaults:
-      run:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Java-Tests
+        run: bash ./mvnw --batch-mode test
+
+      - name: Go-OCR-Tests
+        working-directory: ocr-go
+        run: go test ./...
+
+      - name: Go-GenAI-Tests
+        working-directory: genai-go
+        run: go test ./...
+
+      - name: Web-UI-Tests
         working-directory: webui
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-      - run: npm ci
-      - run: npm test -- --watch=false
+        run: |
+          npm ci
+          npm test -- --watch=false
 
-  test-mobile:
-    needs: lint
-    runs-on: ubuntu-latest
-    defaults:
-      run:
+      - name: Mobile-Tests
         working-directory: mobile
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '24'
-      - run: npm ci
-      - run: npm test -- --ci
+        run: |
+          npm ci
+          npm test -- --ci
