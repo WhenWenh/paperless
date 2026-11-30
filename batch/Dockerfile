@@ -13,6 +13,7 @@ COPY batch/pom.xml batch/pom.xml
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
 
 COPY batch/src batch/src
+COPY batch/examples batch/examples
 RUN ./mvnw -B -pl batch -am package
 
 FROM eclipse-temurin:25-jre-alpine

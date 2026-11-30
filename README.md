@@ -119,6 +119,33 @@ API und OCR verwenden dieselben Speicherparameter aus `.env`:
 
 `docker-compose.yaml` bindet die Infrastrukturdatei über `include` ein und ergänzt API, WebUI, OCR-Worker, Indexierungs-Worker und Newman. Die Dienste kommunizieren über `paperless_network` mit Compose-Service-Namen wie `rabbitmq`, `postgres`, `filestore` und `elasticsearch`. Healthchecks und `depends_on` koordinieren den Start der abhängigen Dienste. Die Verarbeitung vom Upload bis zur Suche läuft über diese Container.
 
+## XML-Format für Zugriffsprotokolle
+
+Ein externes System meldet Dokumentzugriffe in einer UTF-8-kodierten XML-Datei. Es legt die Datei im Eingangsordner des Batch-Workers ab (standardmäßig `batch-data/input/`). Der Dateiname muss zum konfigurierten Muster passen (standardmäßig `access-*.xml`). Jeder Zugriff erhält einen eigenen Eintrag.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<accessLog source="partner-portal">
+    <entry id="evt-001"
+           timestamp="2026-11-30T09:15:00+01:00"
+           documentId="af0ed936-78df-48f3-a317-d8945e60ef42"
+           action="DOWNLOAD"/>
+</accessLog>
+```
+
+| Element oder Attribut | Regel |
+| --- | --- |
+| `accessLog` | Wurzelelement mit mindestens einem direkten Kindelement `entry`. |
+| `accessLog/@source` | Pflichtfeld. Nichtleere Kennung des externen Systems, das die Zugriffe meldet. |
+| `entry/@id` | Pflichtfeld. Nichtleere, innerhalb des Quellsystems eindeutige Kennung des Zugriffsereignisses. |
+| `entry/@timestamp` | Pflichtfeld. Zeitpunkt des Zugriffs im ISO-8601-Format mit `Z` oder UTC-Offset, beispielsweise `+01:00`. |
+| `entry/@documentId` | Pflichtfeld. UUID des betroffenen Paperless-Dokuments. |
+| `entry/@action` | Pflichtfeld. `VIEW` für das Ansehen oder `DOWNLOAD` für das Herunterladen des Dokuments. |
+
+Zum Ausprobieren kann eine der Beispieldateien in den Eingangsordner kopiert werden. [Ein Zugriff](batch/examples/access-single.xml) · [Zwei Zugriffe](batch/examples/access-multiple.xml)
+
+Die vorhandene `batch-data/input/access-demo.xml` dient zur Prüfung des Dateinamensfilters. Ihr leeres Element `<accessLog/>` enthält weder die erforderliche Quelle noch einen Zugriffseintrag.
+
 ## Lokal starten
 
 Voraussetzung ist Docker mit Docker Compose v2 und Unterstützung für Compose-`include`. Für den Containerbetrieb sind keine lokalen Java-, Node.js- oder Go-Installationen nötig.
