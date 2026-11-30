@@ -3,6 +3,9 @@ spring:
     name: paperless-batch
   main:
     web-application-type: none
+  sql:
+    init:
+      mode: always
 
 batch:
   cron: "0 0 1 * * *"
