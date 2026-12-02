@@ -176,8 +176,6 @@ Im Container liegen die Ordner fest unter `/data/input`, `/data/archive` und `/d
 
 ### Ausprobieren
 
-**Wichtig – neue Tabelle:** `init.sql` läuft nur bei einem frisch angelegten Datenbank-Volume. Wer von einem Stand ohne `document_access` aktualisiert, braucht entweder `docker compose down -v` (löscht **alle** Daten, auch Dokumente und Benutzer-Importe) oder legt die Tabelle von Hand an, indem der Block `CREATE TABLE document_access …` aus `init.sql` mit `psql` ausgeführt wird.
-
 1. Dienste starten und warten, bis alles läuft: `docker compose up -d --build --wait`. Dann im Frontend ein Dokument hochladen (oder ein vorhandenes verwenden).
 2. Zum Testen nicht bis 01:00 Uhr warten: in `.env` einen häufigen Zeitplan setzen, etwa alle 30 Sekunden, und den Dienst neu erzeugen.
 
