@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -77,5 +78,47 @@ class XmlAccessLogParserTest {
         var error = assertThrows(InvalidAccessLogException.class, () -> parser.parse(file));
 
         assertEquals("Duplicate event ID in the file: evt-002", error.getMessage());
+    }
+
+    @Test
+    void readsOptionalAccessedBy() throws IOException {
+        var entries = parser.parse(Path.of("src", "test", "resources", "access-logs", "valid.xml")).entries();
+
+        assertEquals(2, entries.size());
+        assertEquals("anna.huber", entries.getFirst().accessedBy());
+        assertNull(entries.getLast().accessedBy());
+    }
+
+    @Test
+    void rejectsMalformedXml() {
+        Path file = Path.of("src", "test", "resources", "access-logs", "malformed.xml");
+
+        var error = assertThrows(InvalidAccessLogException.class, () -> parser.parse(file));
+
+        assertTrue(error.getMessage().startsWith("Could not read the XML file"), error::getMessage);
+    }
+
+    @Test
+    void rejectsEmptyFile() {
+        Path file = Path.of("src", "test", "resources", "access-logs", "empty.xml");
+
+        assertThrows(InvalidAccessLogException.class, () -> parser.parse(file));
+    }
+
+    @Test
+    void parsesEntryWithUnknownDocumentId() throws IOException {
+        // Whether the document exists is decided by the import, not by the parser.
+        var log = parser.parse(Path.of("src", "test", "resources", "access-logs", "unknown-document.xml"));
+
+        assertEquals(new UUID(0, 0), log.entries().getFirst().documentId());
+    }
+
+    @Test
+    void rejectsWrongRootElement(@TempDir Path directory) throws IOException {
+        Path file = Files.writeString(directory.resolve("access-root.xml"), "<other/>");
+
+        var error = assertThrows(InvalidAccessLogException.class, () -> parser.parse(file));
+
+        assertEquals("The root element must be <accessLog>", error.getMessage());
     }
 }
