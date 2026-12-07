@@ -10,7 +10,7 @@ import { ValidationService } from '@core/services/validation.service';
   standalone: true,
   imports: [ReactiveFormsModule],
   templateUrl: './upload.component.html',
-  styleUrls: ['./upload.component.css']
+  styleUrls: ['./upload.component.css'],
 })
 export class UploadComponent implements OnInit {
   @ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
@@ -23,43 +23,49 @@ export class UploadComponent implements OnInit {
   readonly successMessage = signal<string | null>(null);
 
   readonly form = new FormGroup({
-    title: new FormControl('', { nonNullable: true, validators: [
-      control => {
-        const title = (control.value as string).trim();
-        if (!title) return { message: 'Please enter a document title.' };
-        if (!this.validationService.getRules()) return null;
-        const message = this.validationService.validateTitle(title);
-        return message ? { message } : null;
-      }
-    ] }),
-    file: new FormControl<File | null>(null, { validators: [
-      control => {
-        const file = control.value as File | null;
-        if (!file) return { message: 'Please select a file.' };
-        if (file.size === 0) return { message: 'The selected file is empty.' };
-        if (!this.validationService.getRules()) return null;
-        const message = this.validationService.validateFile(file);
-        return message ? { message } : null;
-      }
-    ] }),
-    tagId: new FormControl<string | null>(null)
+    title: new FormControl('', {
+      nonNullable: true,
+      validators: [
+        (control) => {
+          const title = (control.value as string).trim();
+          if (!title) return { message: 'Please enter a document title.' };
+          if (!this.validationService.getRules()) return null;
+          const message = this.validationService.validateTitle(title);
+          return message ? { message } : null;
+        },
+      ],
+    }),
+    file: new FormControl<File | null>(null, {
+      validators: [
+        (control) => {
+          const file = control.value as File | null;
+          if (!file) return { message: 'Please select a file.' };
+          if (file.size === 0) return { message: 'The selected file is empty.' };
+          if (!this.validationService.getRules()) return null;
+          const message = this.validationService.validateFile(file);
+          return message ? { message } : null;
+        },
+      ],
+    }),
+    tagId: new FormControl<string | null>(null),
   });
 
   constructor(
     private readonly documentService: DocumentService,
     private readonly tagService: TagService,
-    private readonly validationService: ValidationService
+    private readonly validationService: ValidationService,
   ) {}
 
   ngOnInit(): void {
     this.tagService.getTags().subscribe({
-      next: tags => this.tags.set(tags),
-      error: () => this.serverError.set('Tags could not be loaded. You can upload without a tag.')
+      next: (tags) => this.tags.set(tags),
+      error: () => this.serverError.set('Tags could not be loaded. You can upload without a tag.'),
     });
     if (!this.validationService.getRules()) {
       this.validationService.loadRules().subscribe({
         next: () => this.revalidate(),
-        error: () => this.serverError.set('Validation rules could not be loaded. Please reload the page.')
+        error: () =>
+          this.serverError.set('Validation rules could not be loaded. Please reload the page.'),
       });
     }
   }
@@ -90,7 +96,9 @@ export class UploadComponent implements OnInit {
       return;
     }
     if (!this.validationService.getRules()) {
-      this.serverError.set('Validation rules are not available yet. Please reload the page and try again.');
+      this.serverError.set(
+        'Validation rules are not available yet. Please reload the page and try again.',
+      );
       return;
     }
 
@@ -98,39 +106,43 @@ export class UploadComponent implements OnInit {
     if (!file) return;
 
     const formData = new FormData();
-    formData.append('metadata', new Blob(
-      [JSON.stringify({ title: title.trim(), tagId })],
-      { type: 'application/json' }
-    ));
+    formData.append(
+      'metadata',
+      new Blob([JSON.stringify({ title: title.trim(), tagId })], { type: 'application/json' }),
+    );
     formData.append('file', file);
     this.isUploading.set(true);
     this.form.disable();
 
-    this.documentService.uploadDocument(formData).pipe(
-      finalize(() => {
-        this.isUploading.set(false);
-        if (this.form.disabled) this.form.enable();
-      })
-    ).subscribe({
-      next: () => {
-        this.form.reset();
-        if (this.fileInput) this.fileInput.nativeElement.value = '';
-        this.successMessage.set('Document uploaded successfully.');
-      },
-      error: err => {
-        this.form.enable();
-        const errors = err.error?.details;
-        let fieldErrors = false;
-        for (const name of ['title', 'file'] as const) {
-          if (typeof errors?.[name] === 'string') {
-            this.form.controls[name].setErrors({ message: errors[name] });
-            this.form.controls[name].markAsTouched();
-            fieldErrors = true;
+    this.documentService
+      .uploadDocument(formData)
+      .pipe(
+        finalize(() => {
+          this.isUploading.set(false);
+          if (this.form.disabled) this.form.enable();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.form.reset();
+          if (this.fileInput) this.fileInput.nativeElement.value = '';
+          this.successMessage.set('Document uploaded successfully.');
+        },
+        error: (err) => {
+          this.form.enable();
+          const errors = err.error?.details;
+          let fieldErrors = false;
+          for (const name of ['title', 'file'] as const) {
+            if (typeof errors?.[name] === 'string') {
+              this.form.controls[name].setErrors({ message: errors[name] });
+              this.form.controls[name].markAsTouched();
+              fieldErrors = true;
+            }
           }
-        }
-        if (!fieldErrors) this.serverError.set(err.error?.message ?? 'Upload failed. Please try again.');
-      }
-    });
+          if (!fieldErrors)
+            this.serverError.set(err.error?.message ?? 'Upload failed. Please try again.');
+        },
+      });
   }
 
   private revalidate(): void {

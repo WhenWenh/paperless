@@ -208,6 +208,29 @@ services:
 #    networks:
 #      - paperless_network
 
+  batch:
+    build:
+      context: .
+      dockerfile: batch/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      BATCH_CRON: "${BATCH_CRON:-0 0 1 * * *}"
+      BATCH_ZONE: "${BATCH_ZONE:-Europe/Vienna}"
+      BATCH_INPUT_DIR: /data/input
+      BATCH_ARCHIVE_DIR: /data/archive
+      BATCH_ERROR_DIR: /data/error
+      BATCH_FILENAME_PATTERN: "${BATCH_FILENAME_PATTERN:-access-*.xml}"
+    volumes:
+      - "${BATCH_DATA_DIR:-./batch-data}:/data:Z"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - paperless_network
+
   newman:
     build:
       context: ./_postman

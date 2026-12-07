@@ -1,18 +1,13 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import {
-  TagService,
-  TagResponse
-} from '../../core/services/tag.service';
+import { TagService, TagResponse } from '../../core/services/tag.service';
 
-import {
-  TaggingComponent
-} from '@features/tagging/tagging.component';
+import { TaggingComponent } from '@features/tagging/tagging.component';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [ TaggingComponent ],
+  imports: [TaggingComponent],
   templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.css'
+  styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent implements OnInit {
   private readonly tagService = inject(TagService);
@@ -23,14 +18,14 @@ export class DashboardComponent implements OnInit {
 
   ngOnInit(): void {
     this.tagService.getTags().subscribe({
-      next: tags => {
+      next: (tags) => {
         this.tags.set(tags);
         this.loading.set(false);
       },
       error: () => {
         this.error.set('Tags could not be found.');
         this.loading.set(false);
-      }
+      },
     });
   }
 }

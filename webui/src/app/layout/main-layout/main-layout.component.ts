@@ -8,6 +8,6 @@ import { StatusBarComponent } from '@layout/status-bar/status-bar.component';
   standalone: true,
   imports: [RouterOutlet, SidebarComponent, StatusBarComponent],
   templateUrl: './main-layout.component.html',
-  styleUrl: './main-layout.component.css'
+  styleUrl: './main-layout.component.css',
 })
 export class MainLayoutComponent {}

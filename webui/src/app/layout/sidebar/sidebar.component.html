@@ -1,35 +1,18 @@
 <nav aria-label="Hauptnavigation">
   <h2>Paperless</h2>
 
-  <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
-    Dashboard
-  </a>
+  <a routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"> Dashboard </a>
 
-  <a
-    routerLink="/search"
-    routerLinkActive="active"
-    ariaCurrentWhenActive="page">
-    Search
-  </a>
+  <a routerLink="/search" routerLinkActive="active" ariaCurrentWhenActive="page"> Search </a>
 
-  <a
-    routerLink="/upload"
-    routerLinkActive="active"
-    ariaCurrentWhenActive="page"
-  >
-    Upload
-  </a>
+  <a routerLink="/upload" routerLinkActive="active" ariaCurrentWhenActive="page"> Upload </a>
 
-  <a routerLink="/tags" routerLinkActive="active" ariaCurrentWhenActive="page">
-    Tags
-  </a>
+  <a routerLink="/tags" routerLinkActive="active" ariaCurrentWhenActive="page"> Tags </a>
 
-  <a routerLink="/tagging" routerLinkActive="active" ariaCurrentWhenActive="page">
-    Tagging
-  </a>
+  <a routerLink="/tagging" routerLinkActive="active" ariaCurrentWhenActive="page"> Tagging </a>
 
   <div class="auth-actions">
-    <hr>
+    <hr />
 
     @if ((isAuthenticated$ | async)?.isAuthenticated) {
       <button type="button" (click)="logout()">Logout</button>

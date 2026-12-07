@@ -6,21 +6,16 @@ import { ValidationService } from '@core/services/validation.service';
   selector: 'app-root',
   imports: [RouterOutlet],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.css',
 })
 export class App implements OnInit {
-  constructor(
-    private readonly validationService: ValidationService
-  ) {}
+  constructor(private readonly validationService: ValidationService) {}
 
   ngOnInit(): void {
     this.validationService.loadRules().subscribe({
-      error: err => {
-        console.error(
-          'Failed loading validation rules',
-          err
-        );
-      }
+      error: (err) => {
+        console.error('Failed loading validation rules', err);
+      },
     });
   }
 }

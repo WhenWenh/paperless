@@ -8,6 +8,6 @@ export const environment = {
     redirectUrl: window.location.origin,
     postLogoutRedirectUri: window.location.origin,
     scope: 'openid profile email',
-    responseType: 'code'
-  }
+    responseType: 'code',
+  },
 };

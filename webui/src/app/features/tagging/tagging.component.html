@@ -1,18 +1,12 @@
 <div class="tagging">
-
   <h1>Tagging</h1>
 
   <div class="tag-buttons">
-    @for (
-      selection of selections();
-      track selection.type + ':' + selection.id
-      ) {
+    @for (selection of selections(); track selection.type + ':' + selection.id) {
       <button
         (click)="select(selection)"
-        [class.selected]="
-          selected().type === selection.type &&
-          selected().id === selection.id
-        ">
+        [class.selected]="selected().type === selection.type && selected().id === selection.id"
+      >
         {{ selection.name }}
       </button>
     }
@@ -26,12 +20,8 @@
     </div>
   } @else {
     <div class="documents">
-
       @for (document of documents(); track document.id) {
-        <div
-          class="document-row"
-          (click)="openDocument(document)">
-
+        <div class="document-row" (click)="openDocument(document)">
           <span>
             {{ document.title }}
           </span>
@@ -43,13 +33,10 @@
           <span class="filename">
             {{ document.originalFilename }}
           </span>
-
         </div>
       } @empty {
         <p>No Documents available</p>
       }
-
     </div>
   }
-
 </div>

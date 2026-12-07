@@ -12,7 +12,7 @@ describe('TagsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [TagsComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TagsComponent);
@@ -20,9 +20,7 @@ describe('TagsComponent', () => {
     httpMock = TestBed.inject(HttpTestingController);
 
     fixture.detectChanges();
-    httpMock.expectOne(req => req.method === 'GET').flush([
-      { id: '1', name: 'Rechnungen' }
-    ]);
+    httpMock.expectOne((req) => req.method === 'GET').flush([{ id: '1', name: 'Rechnungen' }]);
   });
 
   afterEach(() => {
@@ -39,7 +37,7 @@ describe('TagsComponent', () => {
     component.addTag();
 
     expect(component.validationError()).toBe('Tag name is required.');
-    httpMock.expectNone(req => req.method === 'POST');
+    httpMock.expectNone((req) => req.method === 'POST');
   });
 
   it('should reject a duplicate name before sending', () => {
@@ -47,18 +45,16 @@ describe('TagsComponent', () => {
     component.addTag();
 
     expect(component.validationError()).toContain('already exists');
-    httpMock.expectNone(req => req.method === 'POST');
+    httpMock.expectNone((req) => req.method === 'POST');
   });
 
   it('should add a created tag to the list', () => {
     component.newTagName.set('Verträge');
     component.addTag();
 
-    httpMock.expectOne(req => req.method === 'POST')
-      .flush({ id: '2', name: 'Verträge' });
+    httpMock.expectOne((req) => req.method === 'POST').flush({ id: '2', name: 'Verträge' });
 
-    expect(component.tags().map(tag => tag.name))
-      .toEqual(['Rechnungen', 'Verträge']);
+    expect(component.tags().map((tag) => tag.name)).toEqual(['Rechnungen', 'Verträge']);
     expect(component.newTagName()).toBe('');
   });
 
@@ -66,10 +62,9 @@ describe('TagsComponent', () => {
     component.newTagName.set('Neu');
     component.addTag();
 
-    httpMock.expectOne(req => req.method === 'POST').flush(
-      { message: 'Tag already exists: Neu' },
-      { status: 409, statusText: 'Conflict' }
-    );
+    httpMock
+      .expectOne((req) => req.method === 'POST')
+      .flush({ message: 'Tag already exists: Neu' }, { status: 409, statusText: 'Conflict' });
 
     expect(component.error()).toBe('Tag already exists: Neu');
   });
@@ -77,7 +72,7 @@ describe('TagsComponent', () => {
   it('should remove a deleted tag from the list', () => {
     component.deleteTag({ id: '1', name: 'Rechnungen' });
 
-    httpMock.expectOne(req => req.method === 'DELETE').flush(null);
+    httpMock.expectOne((req) => req.method === 'DELETE').flush(null);
 
     expect(component.tags()).toEqual([]);
   });
@@ -85,10 +80,12 @@ describe('TagsComponent', () => {
   it('should show the server message when the tag is still in use', () => {
     component.deleteTag({ id: '1', name: 'Rechnungen' });
 
-    httpMock.expectOne(req => req.method === 'DELETE').flush(
-      { message: 'Tag 1 is still assigned to 3 document(s)' },
-      { status: 409, statusText: 'Conflict' }
-    );
+    httpMock
+      .expectOne((req) => req.method === 'DELETE')
+      .flush(
+        { message: 'Tag 1 is still assigned to 3 document(s)' },
+        { status: 409, statusText: 'Conflict' },
+      );
 
     expect(component.error()).toBe('Tag 1 is still assigned to 3 document(s)');
     expect(component.tags().length).toBe(1);

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<accessLog source="partner-portal">
+    <entry id="evt-002"
+           timestamp="2026-11-30T09:20:00Z"
+           documentId="78120009-7555-464a-a619-c015ace02349"
+           action="VIEW"/>
+    <entry id="evt-003"
+           timestamp="2026-11-30T09:21:00Z"
+           documentId="78120009-7555-464a-a619-c015ace02349"
+           action="DOWNLOAD"/>
+</accessLog>

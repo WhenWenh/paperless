@@ -26,8 +26,10 @@ paperless/
 ├── share/                 # Gemeinsame Java-Nachrichten und Queue-Konstanten
 ├── ocr/                   # Java-OCR-Worker mit S3-Zugriff und Tesseract
 ├── genai/                 # Java-Worker für Indexierung und Zusammenfassungen
+├── batch/                 # Java-Batch-Worker: zeitgesteuerter Import von XML-Zugriffsprotokollen
 ├── genai-go/              # Go-Worker mit Ollama- und Gemini-Anbindung
 ├── ocr-go/                # Separates Go-Worker-Modul mit eigenen Tests
+├── batch-data/            # Ein-, Ausgabe- und Archivordner des Batch-Workers (Bind-Mount)
 ├── _filestore/            # Dockerfile für den S3-kompatiblen Objektspeicher
 ├── webui/                 # Angular-Frontend und Nginx-Konfiguration
 ├── _docs/                 # OpenAPI, Datenmodell und Sprint-Dokumentation
@@ -119,6 +121,105 @@ API und OCR verwenden dieselben Speicherparameter aus `.env`:
 
 `docker-compose.yaml` bindet die Infrastrukturdatei über `include` ein und ergänzt API, WebUI, OCR-Worker, Indexierungs-Worker und Newman. Die Dienste kommunizieren über `paperless_network` mit Compose-Service-Namen wie `rabbitmq`, `postgres`, `filestore` und `elasticsearch`. Healthchecks und `depends_on` koordinieren den Start der abhängigen Dienste. Die Verarbeitung vom Upload bis zur Suche läuft über diese Container.
 
+## XML-Format für Zugriffsprotokolle
+
+Ein externes System meldet Dokumentzugriffe in einer UTF-8-kodierten XML-Datei. Es legt die Datei im Eingangsordner des Batch-Workers ab (standardmäßig `batch-data/input/`). Der Dateiname muss zum konfigurierten Muster passen (standardmäßig `access-*.xml`). Jeder Zugriff erhält einen eigenen Eintrag.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<accessLog source="partner-portal">
+    <entry id="evt-001"
+           timestamp="2026-11-30T09:15:00+01:00"
+           documentId="af0ed936-78df-48f3-a317-d8945e60ef42"
+           action="DOWNLOAD"
+           accessedBy="anna.huber"/>
+</accessLog>
+```
+
+| Element oder Attribut | Regel |
+| --- | --- |
+| `accessLog` | Wurzelelement mit mindestens einem direkten Kindelement `entry`. |
+| `accessLog/@source` | Pflichtfeld. Nichtleere Kennung des externen Systems, das die Zugriffe meldet. |
+| `entry/@id` | Pflichtfeld. Nichtleere, innerhalb des Quellsystems eindeutige Kennung des Zugriffsereignisses. |
+| `entry/@timestamp` | Pflichtfeld. Zeitpunkt des Zugriffs im ISO-8601-Format mit `Z` oder UTC-Offset, beispielsweise `+01:00`. |
+| `entry/@documentId` | Pflichtfeld. UUID des betroffenen Paperless-Dokuments. |
+| `entry/@action` | Pflichtfeld. `VIEW` für das Ansehen oder `DOWNLOAD` für das Herunterladen des Dokuments. |
+| `entry/@accessedBy` | Optional. Benutzername der zugreifenden Person, höchstens 255 Zeichen. |
+
+Zum Ausprobieren kann eine der Beispieldateien in den Eingangsordner kopiert werden. [Ein Zugriff](batch/examples/access-single.xml) · [Zwei Zugriffe](batch/examples/access-multiple.xml)
+
+Die vorhandene `batch-data/input/access-demo.xml` dient zur Prüfung des Dateinamensfilters. Ihr leeres Element `<accessLog/>` enthält weder die erforderliche Quelle noch einen Zugriffseintrag.
+
+## Batch-Import von Zugriffsprotokollen
+
+Der Dienst `batch` liest zeitgesteuert XML-Dateien im [oben beschriebenen Format](#xml-format-für-zugriffsprotokolle) aus einem Eingangsordner und schreibt jeden gültigen Eintrag in die Tabelle `document_access`.
+
+- **Zeitplan:** Standardmäßig täglich um 01:00 Uhr (`BATCH_CRON`, Zeitzone `BATCH_ZONE`).
+- **Dokument unbekannt:** Einträge, deren `documentId` nicht in `documents` existiert, werden übersprungen und gezählt; sie brechen den Lauf nicht ab.
+- **Wiederholbar:** Ein Ereignis (`source` + `id`) wird höchstens einmal gespeichert. Eine erneut gelieferte Datei erzeugt keine Dubletten.
+- **Erfolg:** Die Datei wird in den Archivordner verschoben.
+- **Fehler:** Eine ungültige oder nicht lesbare Datei wird in den Fehlerordner verschoben und protokolliert; die übrigen Dateien werden weiter verarbeitet.
+- **Datenbank nicht erreichbar:** Die Datei bleibt im Eingangsordner und wird im nächsten Lauf erneut versucht.
+- **Dateinamen:** Eine Datei wird nie überschrieben. Gibt es den Namen im Zielordner bereits, wird ein Zeitstempel (`access-a-20261202010000.xml`) und bei Bedarf ein Zähler angehängt.
+- Pro Lauf erscheint eine Zusammenfassung im Log (`Import run finished: filesSeen=…, entriesImported=…, entriesSkipped=…`).
+
+### Konfiguration
+
+| Variable | Standard | Zweck |
+| --- | --- | --- |
+| `BATCH_CRON` | `0 0 1 * * *` | Spring-Cron-Ausdruck mit Sekunden |
+| `BATCH_ZONE` | `Europe/Vienna` | Zeitzone des Cron-Ausdrucks |
+| `BATCH_FILENAME_PATTERN` | `access-*.xml` | Glob-Muster für Dateinamen im Eingangsordner |
+| `BATCH_DATA_DIR` | `./batch-data` | Host-Ordner, der als `/data` in den Container eingebunden wird |
+
+Im Container liegen die Ordner fest unter `/data/input`, `/data/archive` und `/data/error`; auf dem Host entsprechend unter `batch-data/input`, `batch-data/archive` und `batch-data/error`. Fehlende Ordner legt der Dienst beim Start an.
+
+### Ausprobieren
+
+1. Dienste starten und warten, bis alles läuft: `docker compose up -d --build --wait`. Dann im Frontend ein Dokument hochladen (oder ein vorhandenes verwenden).
+2. Zum Testen nicht bis 01:00 Uhr warten: in `.env` einen häufigen Zeitplan setzen, etwa alle 30 Sekunden, und den Dienst neu erzeugen.
+
+   ```bash
+   BATCH_CRON="*/30 * * * * *"
+   docker compose up -d batch
+   ```
+
+   Die Variable wird beim Erzeugen des Containers übernommen. Nach der Demo den Eintrag wieder entfernen und `docker compose up -d batch` erneut ausführen.
+3. Die ID eines vorhandenen Dokuments ermitteln:
+
+   ```bash
+   docker compose exec postgres psql -U <DB_USER> -d <DB_NAME> -c "SELECT id, title FROM documents LIMIT 5;"
+   ```
+
+4. Eine Beispieldatei kopieren und deren `documentId` durch diese ID ersetzen. Als Muster dient [`batch/examples/access-single.xml`](batch/examples/access-single.xml); der Dateiname muss zu `access-*.xml` passen:
+
+   ```bash
+   cp batch/examples/access-multiple.xml batch-data/input/access-demo-1.xml
+   # documentId in batch-data/input/access-demo-1.xml auf die ID aus Schritt 3 setzen
+   ```
+
+   Optional eine absichtlich kaputte Datei ablegen: `echo "<accessLog" > batch-data/input/access-broken.xml`.
+5. Log ansehen: `docker compose logs --tail 20 batch`. Erwartet wird zum Beispiel `Imported access log: … imported=2, skipped=0` und `Import run finished: filesSeen=2, archived=1, rejected=1 …`.
+6. Ergebnis in der Datenbank prüfen:
+
+   ```sql
+   SELECT COUNT(*) FROM document_access;
+   SELECT d.title, a.accessed_by, a.action, a.accessed_at
+   FROM document_access a JOIN documents d ON d.id = a.document_id
+   ORDER BY a.accessed_at DESC LIMIT 20;
+   ```
+
+   Gegen den laufenden Stack:
+
+   ```bash
+   docker compose exec postgres psql -U <DB_USER> -d <DB_NAME> -c "SELECT COUNT(*) FROM document_access;"
+   docker compose exec postgres psql -U <DB_USER> -d <DB_NAME> -c "SELECT d.title, a.accessed_by, a.action, a.accessed_at FROM document_access a JOIN documents d ON d.id = a.document_id ORDER BY a.accessed_at DESC LIMIT 20;"
+   ```
+
+7. Dateien prüfen: die gültige Datei liegt jetzt in `batch-data/archive/`, die kaputte in `batch-data/error/`, `batch-data/input/` enthält nur noch nicht passende Dateien.
+
+Die mitgelieferten Dateien in `batch-data/input/` (`access-demo.xml`, `access-single.xml`, `access-multiple.xml`) sind Teil des Repositorys. `access-demo.xml` ist ungültig und landet im Fehlerordner. Die anderen beiden verweisen auf Dokument-IDs, die in einer frischen Datenbank nicht existieren: Sie werden archiviert, ihre Einträge aber als „unbekanntes Dokument“ übersprungen. Diese Verschiebungen erscheinen in `git status`; sie nicht committen.
+
 ## Lokal starten
 
 Voraussetzung ist Docker mit Docker Compose v2 und Unterstützung für Compose-`include`. Für den Containerbetrieb sind keine lokalen Java-, Node.js- oder Go-Installationen nötig.
@@ -189,7 +290,7 @@ Unter Bash/WSL:
 ./mvnw clean verify
 ```
 
-Der Reactor baut `share`, `api`, `ocr` und `genai`. JaCoCo ist an die Phase `verify` gebunden; der API-Bericht wird unter `api/target/site/jacoco/index.html` erzeugt. Der Go-Worker wird separat gebaut und getestet.
+Der Reactor baut `share`, `api`, `ocr`, `genai` und `batch`. JaCoCo ist an die Phase `verify` gebunden; der API-Bericht wird unter `api/target/site/jacoco/index.html` erzeugt. Der Go-Worker wird separat gebaut und getestet.
 
 ### Go-Worker
 

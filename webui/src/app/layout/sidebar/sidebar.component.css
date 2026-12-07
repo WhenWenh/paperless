@@ -31,25 +31,25 @@ h2 {
 a {
   color: white;
   text-decoration: none;
-  padding: .8rem 1rem;
+  padding: 0.8rem 1rem;
   border-radius: var(--radius);
   transition: var(--transition);
-  margin-bottom: .25rem;
+  margin-bottom: 0.25rem;
 }
 
 a:hover {
-  background: rgba(255, 255, 255, .15);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .active {
   background: var(--color-secondary);
 }
 
-a[aria-disabled="true"] {
-  opacity: .5;
+a[aria-disabled='true'] {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-a[aria-disabled="true"]:hover {
+a[aria-disabled='true']:hover {
   background: transparent;
 }

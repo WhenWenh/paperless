@@ -1,5 +1,4 @@
 .status {
-
   height: 40px;
 
   background: var(--color-primary-dark);
@@ -14,20 +13,17 @@
 
   padding: 0 1rem;
 
-  font-size: .9rem;
+  font-size: 0.9rem;
 }
-
 
 .user {
   margin-left: auto;
 }
 
-
 .up {
-  color: #81C784;
+  color: #81c784;
 }
 
-
 .down {
-  color: #EF5350;
+  color: #ef5350;
 }
