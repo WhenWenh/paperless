@@ -50,3 +50,5 @@ coverage.html
 /ocr-go/ocr-worker
 /ocr-go/ocr-worker.exe
 /genai-go/bin/
+batch-data/archive/
+batch-data/error/

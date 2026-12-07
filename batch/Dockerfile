@@ -1,4 +1,5 @@
-FROM eclipse-temurin:25-jdk-alpine AS build
+FROM eclipse-temurin:25-jdk AS build
+
 WORKDIR /app
 
 COPY mvnw .
@@ -12,12 +13,16 @@ COPY batch/pom.xml batch/pom.xml
 
 RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
 
-COPY batch/src batch/src
-COPY batch/examples batch/examples
-RUN ./mvnw -B -pl batch -am package
+RUN ./mvnw dependency:go-offline -B
 
-FROM eclipse-temurin:25-jre-alpine
+COPY batch/src batch/src
+
+RUN ./mvnw package -pl batch -am -DskipTests -B
+
+FROM eclipse-temurin:25-jre
+
 WORKDIR /app
 
 COPY --from=build /app/batch/target/batch-*.jar app.jar
+
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

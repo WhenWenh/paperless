@@ -221,6 +221,7 @@ services:
       BATCH_ZONE: "${BATCH_ZONE:-Europe/Vienna}"
       BATCH_INPUT_DIR: /data/input
       BATCH_ARCHIVE_DIR: /data/archive
+      BATCH_ERROR_DIR: /data/error
       BATCH_FILENAME_PATTERN: "${BATCH_FILENAME_PATTERN:-access-*.xml}"
     volumes:
       - "${BATCH_DATA_DIR:-./batch-data}:/data:Z"

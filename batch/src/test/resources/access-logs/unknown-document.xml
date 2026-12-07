@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<accessLog source="partner-portal">
+    <entry id="evt-301"
+           timestamp="2026-12-01T10:00:00Z"
+           documentId="00000000-0000-0000-0000-000000000000"
+           action="VIEW"/>
+</accessLog>
