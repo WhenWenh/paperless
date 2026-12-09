@@ -25,6 +25,33 @@ bash tests-newman.sh --folder Authentication --folder "OCR Testing"
 
 Der vollständige Lauf enthält Cleanup für die erzeugten Dokumente. Ein Lauf nur des OCR-Ordners lässt seine beiden erfolgreichen Uploads bestehen. Im Postman-Desktop lassen sie sich anschließend mit den beiden passenden OCR-DELETE-Anfragen unter Cleanup entfernen. Die Queue wird durch DELETE nicht geleert.
 
+## Epic: Upload, OCR and Search
+
+Der Ordner `Epic: Upload, OCR and Search` prüft eine vollständige User Story gegen die laufenden Worker. Er steht vor `Cleanup`.
+
+| Anfrage | Prüfung |
+| --- | --- |
+| `Upload HelloWorld.pdf` | 201; die ID wird in `epicDocumentId` gespeichert. Die Datei `HelloWorld.pdf` enthält nur den Text `Hello World` |
+| `Wait Until Searchable` | `GET /api/v1/documents/search?query=Hello`, alle 3 s wiederholt bis zum Treffer, höchstens 60 Versuche (etwa 180 s). OCR und Indexierung laufen asynchron und hinter früheren Uploads in der Warteschlange |
+| `Search Unknown Term Returns Nothing For It` | Ein zufälliger Suchbegriff liefert das Dokument nicht |
+| `Wait For Summary` | Wiederholt `GET /api/v1/documents/{{epicDocumentId}}`, bis `summary` nicht leer ist (höchstens 36 Versuche alle 5 s, etwa 180 s). Läuft nur bei `checkSummary=true`, sonst übersprungen |
+
+`Cleanup → Delete Epic Test Document` löscht das Dokument wieder (204).
+
+Die Wiederholung nutzt `pm.execution.setNextRequest` mit Zähler und `pm.execution.skipRequest`; beides unterstützt das Newman 6.1.3 des Images `postman/newman:latest`.
+
+Zusätzliche Collection-Variablen: `epicDocumentId`, `epicSearchAttempts` und `epicSummaryAttempts` (Zähler, werden automatisch zurückgesetzt). Neue Umgebungsvariable in allen drei Umgebungsdateien: `checkSummary` (Standard `"false"`). Die Zusammenfassung hängt vom GenAI-Anbieter (Ollama oder Gemini) ab, der nicht auf jedem Rechner läuft:
+
+```bash
+bash tests-newman.sh --env-var checkSummary=true
+```
+
+Nur der Epic-Ordner (das Dokument bleibt dann bestehen, `Delete Epic Test Document` aus `Cleanup` entfernt es):
+
+```bash
+bash tests-newman.sh --folder Authentication --folder "Epic: Upload, OCR and Search"
+```
+
 ## Postman-Desktop
 
 1. `_postman/postman.json` als vollständige Collection importieren.

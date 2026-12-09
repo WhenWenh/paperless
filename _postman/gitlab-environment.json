@@ -10,6 +10,11 @@
       "key": "keycloakUrl",
       "value": "http://localhost:9445",
       "enabled": true
+    },
+    {
+      "key": "checkSummary",
+      "value": "false",
+      "enabled": true
     }
   ]
 }

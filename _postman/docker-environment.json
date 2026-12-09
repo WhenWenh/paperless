@@ -10,6 +10,11 @@
       "key": "keycloakUrl",
       "value": "http://keycloak:8080",
       "enabled": true
+    },
+    {
+      "key": "checkSummary",
+      "value": "false",
+      "enabled": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 package at.fhtw.swen.batch.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import at.fhtw.swen.batch.persistence.repository.AccessLogRepository;
 import at.fhtw.swen.batch.service.AccessLogImportService;
 import at.fhtw.swen.batch.service.AccessLogParser;
@@ -31,6 +32,7 @@ public class AccessLogImportServiceImpl implements AccessLogImportService {
     private final TransactionOperations transactions;
     private final Clock clock;
 
+    @Autowired
     public AccessLogImportServiceImpl(AccessLogParser parser,
                                       AccessLogRepository repository,
                                       LogFileStore fileStore,

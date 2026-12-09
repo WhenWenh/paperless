@@ -18,7 +18,7 @@ public class SearchServiceImpl implements SearchService {
             UUID ownerId
     ) {
         return repository
-                .findByOwnerIdAndContentContaining(
+                .searchFuzzyByOwner(
                         ownerId,
                         query
                 )
