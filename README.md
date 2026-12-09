@@ -348,7 +348,17 @@ Alternativ direkt aus PowerShell oder Bash:
 docker compose exec -T newman newman run /etc/newman/postman.json -e /etc/newman/docker-environment.json
 ```
 
-Die Collection meldet den Testbenutzer bei Keycloak an und prüft anschließend API-Anfragen. Import, Testdaten und einzelne Testordner sind in der [Postman-Dokumentation](_postman/README.md) beschrieben. Für einen manuellen Queue-Nachweis ist im aktuellen Compose-Setup der Service `ocr-go` zu stoppen und anschließend wieder zu starten.
+Die Collection meldet den Testbenutzer bei Keycloak an und prüft anschließend API-Anfragen.
+
+**Getesteter Epic:** Der Ordner `Epic: Upload, OCR and Search` prüft die gesamte Verarbeitungskette: `_postman/HelloWorld.pdf` (Inhalt `Hello World`) hochladen → OCR → Indexierung in Elasticsearch → Volltextsuche nach `Hello` findet das Dokument, ein zufälliger Suchbegriff findet es nicht. OCR und Indexierung laufen asynchron; die Anfrage `Wait Until Searchable` fragt deshalb alle 3 Sekunden erneut an und gibt nach etwa 180 Sekunden mit einem fehlgeschlagenen Test auf. Der Ordner `Cleanup` löscht das Dokument wieder. Ein vollständiger Lauf dauert dadurch etwa eine bis zwei Minuten.
+
+**Zusammenfassung prüfen (optional):** Die Zusammenfassung stammt vom GenAI-Anbieter (Ollama oder Gemini) und wird nur geprüft, wenn die Umgebungsvariable `checkSummary` den Wert `true` hat. Standardmäßig ist sie `false`, die Anfrage `Wait For Summary` wird dann übersprungen. Mit konfiguriertem und erreichbarem GenAI-Anbieter:
+
+```bash
+docker compose exec -T newman newman run /etc/newman/postman.json -e /etc/newman/docker-environment.json --env-var checkSummary=true
+```
+
+Ohne laufenden Anbieter schlägt diese Prüfung nach etwa 180 Sekunden fehl. Import, Testdaten und einzelne Testordner sind in der [Postman-Dokumentation](_postman/README.md) beschrieben. Für einen manuellen Queue-Nachweis ist im aktuellen Compose-Setup der Service `ocr-go` zu stoppen und anschließend wieder zu starten.
 
 ## Verarbeitung und Suche prüfen
 
