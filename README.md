@@ -176,6 +176,19 @@ Im Container liegen die Ordner fest unter `/data/input`, `/data/archive` und `/d
 
 ### Ausprobieren
 
+**Frisches Volume (Schnellstart):** `init.sql` legt beim ersten Start ein Demo-Dokument mit der ID `00000000-0000-4000-8000-000000000001` an, auf das die mitgelieferten Beispieldateien in `batch-data/input/` verweisen. Sie lassen sich daher ohne Anpassung importieren (1 + 2 = 3 Einträge):
+
+```bash
+docker compose down -v
+docker compose up -d --build --wait
+# BATCH_CRON="*/30 * * * * *" setzen (siehe Schritt 2), nach einem Lauf prüfen:
+docker compose exec postgres psql -U <DB_USER> -d <DB_NAME> -c "SELECT COUNT(*) FROM document_access;"
+```
+
+Erwartet wird `count = 3`. Die Dateien `access-single.xml` und `access-multiple.xml` liegen danach in `batch-data/archive/`, `access-demo.xml` in `batch-data/error/`.
+
+**Bestehendes Volume:** `init.sql` läuft nur bei einem leeren Datenbank-Volume, das Demo-Dokument fehlt dort. Dann gelten die folgenden Schritte mit einer eigenen Dokument-ID.
+
 1. Dienste starten und warten, bis alles läuft: `docker compose up -d --build --wait`. Dann im Frontend ein Dokument hochladen (oder ein vorhandenes verwenden).
 2. Zum Testen nicht bis 01:00 Uhr warten: in `.env` einen häufigen Zeitplan setzen, etwa alle 30 Sekunden, und den Dienst neu erzeugen.
 
@@ -218,7 +231,7 @@ Im Container liegen die Ordner fest unter `/data/input`, `/data/archive` und `/d
 
 7. Dateien prüfen: die gültige Datei liegt jetzt in `batch-data/archive/`, die kaputte in `batch-data/error/`, `batch-data/input/` enthält nur noch nicht passende Dateien.
 
-Die mitgelieferten Dateien in `batch-data/input/` (`access-demo.xml`, `access-single.xml`, `access-multiple.xml`) sind Teil des Repositorys. `access-demo.xml` ist ungültig und landet im Fehlerordner. Die anderen beiden verweisen auf Dokument-IDs, die in einer frischen Datenbank nicht existieren: Sie werden archiviert, ihre Einträge aber als „unbekanntes Dokument“ übersprungen. Diese Verschiebungen erscheinen in `git status`; sie nicht committen.
+Die mitgelieferten Dateien in `batch-data/input/` (`access-demo.xml`, `access-single.xml`, `access-multiple.xml`) sind Teil des Repositorys. `access-demo.xml` ist ungültig und landet im Fehlerordner. Die anderen beiden verweisen auf das von `init.sql` angelegte Demo-Dokument und werden auf einer frischen Datenbank importiert und archiviert. Diese Verschiebungen erscheinen in `git status`; sie nicht committen.
 
 ## Lokal starten
 

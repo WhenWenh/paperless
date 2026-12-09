@@ -1,5 +1,6 @@
 package at.fhtw.swen.batch.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import at.fhtw.swen.batch.config.BatchProperties;
 import at.fhtw.swen.batch.service.LogFileStore;
 import jakarta.annotation.PostConstruct;
@@ -26,6 +27,7 @@ public class FileSystemLogFileStore implements LogFileStore {
     private final BatchProperties properties;
     private final Clock clock;
 
+    @Autowired
     public FileSystemLogFileStore(BatchProperties properties) {
         this(properties, Clock.systemUTC());
     }
