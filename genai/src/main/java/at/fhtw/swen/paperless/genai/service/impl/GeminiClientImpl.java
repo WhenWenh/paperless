@@ -4,7 +4,9 @@ import at.fhtw.swen.paperless.genai.service.GenaiClient;
 import at.fhtw.swen.paperless.genai.service.exception.GenaiException;
 import com.google.genai.Client;
 import com.google.genai.types.GenerateContentResponse;
+import com.google.genai.types.HttpOptions;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -23,13 +25,29 @@ public class GeminiClientImpl implements GenaiClient {
     private final Client client;
     private final String model;
 
+    @Autowired
     public GeminiClientImpl(
             @Value("${genai.gemini.api-key}") String apiKey,
             @Value("${genai.gemini.model}") String model
     ) {
-        this.client = Client.builder()
-                .apiKey(apiKey)
-                .build();
+        this(apiKey, model, null);
+    }
+
+    /** Lets tests point the SDK at a local stub; null keeps the SDK default. */
+    GeminiClientImpl(
+            String apiKey,
+            String model,
+            String baseUrl
+    ) {
+        Client.Builder builder = Client.builder().apiKey(apiKey);
+
+        if (baseUrl != null) {
+            builder.httpOptions(
+                    HttpOptions.builder().baseUrl(baseUrl).build()
+            );
+        }
+
+        this.client = builder.build();
 
         this.model = model;
     }

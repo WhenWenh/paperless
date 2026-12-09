@@ -45,7 +45,7 @@ class XmlAccessLogParserTest {
         var entry = log.entries().getFirst();
         assertEquals("evt-001", entry.id());
         assertEquals(Instant.parse("2026-11-30T08:15:00Z"), entry.timestamp().toInstant());
-        assertEquals(UUID.fromString("af0ed936-78df-48f3-a317-d8945e60ef42"), entry.documentId());
+        assertEquals(UUID.fromString("00000000-0000-4000-8000-000000000001"), entry.documentId());
         assertEquals("DOWNLOAD", entry.action());
     }
 

@@ -75,6 +75,24 @@
     {
       "key": "password",
       "value": "test"
+    },
+    {
+      "key": "epicDocumentId",
+      "value": "",
+      "type": "string",
+      "description": "Set by the epic upload request."
+    },
+    {
+      "key": "epicSearchAttempts",
+      "value": "",
+      "type": "string",
+      "description": "Poll counter for Wait Until Searchable."
+    },
+    {
+      "key": "epicSummaryAttempts",
+      "value": "",
+      "type": "string",
+      "description": "Poll counter for Wait For Summary."
     }
   ],
   "item": [
@@ -1144,6 +1162,176 @@
       ]
     },
     {
+      "name": "Epic: Upload, OCR and Search",
+      "description": "Full user story: upload a PDF, wait for asynchronous OCR and Elasticsearch indexing, find the document by full-text search, and (optionally) check its generated summary. Needs the OCR and GenAI workers running; the summary step needs checkSummary=true and a GenAI provider.",
+      "item": [
+        {
+          "name": "Upload HelloWorld.pdf",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/documents",
+            "description": "Epic step 1. Uploads HelloWorld.pdf, a one-page PDF whose only content is the text 'Hello World'. The document ID is saved in epicDocumentId; the following requests wait until OCR and indexing have made it searchable.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "metadata",
+                  "type": "text",
+                  "value": "{\"title\":\"Epic Hello World\",\"tagId\":null}",
+                  "contentType": "application/json"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "HelloWorld.pdf",
+                  "contentType": "application/pdf"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"epicDocumentId\");",
+                  "pm.collectionVariables.unset(\"epicSearchAttempts\");",
+                  "pm.collectionVariables.unset(\"epicSummaryAttempts\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const document = pm.response.json();",
+                  "  pm.test(\"Document ID is a UUID\", () => pm.expect(document.id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i));",
+                  "  pm.test(\"Uploaded title\", () => pm.expect(document.title).to.eql(\"Epic Hello World\"));",
+                  "  if (typeof document.id === \"string\") pm.collectionVariables.set(\"epicDocumentId\", document.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wait Until Searchable",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/documents/search?query=Hello",
+            "description": "Epic step 2. OCR, Elasticsearch indexing and summary run asynchronously. Polls the search endpoint every 3 seconds until the uploaded document is in the result; gives up after 60 attempts (about 180 seconds, OCR of earlier uploads is queued first) with a failing assertion."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const documentId = pm.collectionVariables.get(\"epicDocumentId\");",
+                  "const attempt = Number(pm.collectionVariables.get(\"epicSearchAttempts\") || 0);",
+                  "const maxAttempts = 60;",
+                  "const delayMs = 3000;",
+                  "let ready = false;",
+                  "if (documentId && pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  ready = Array.isArray(body) && body.some(d => d.id === documentId);",
+                  "}",
+                  "if (!ready && documentId && attempt < maxAttempts) {",
+                  "  pm.collectionVariables.set(\"epicSearchAttempts\", attempt + 1);",
+                  "  console.log(\"Document not searchable yet, retry \" + (attempt + 1) + \"/\" + maxAttempts);",
+                  "  setTimeout(() => pm.execution.setNextRequest(pm.info.requestName), delayMs);",
+                  "} else {",
+                  "  pm.collectionVariables.unset(\"epicSearchAttempts\");",
+                  "  pm.test(\"Epic document ID is known (upload succeeded)\", () => pm.expect(documentId).to.be.a(\"string\").and.not.empty);",
+                  "  pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "  pm.test(\"Uploaded document is found by searching 'Hello' within about 180 seconds\", () => {",
+                  "    pm.expect(pm.response.json().some(d => d.id === documentId), \"document \" + documentId + \" not in search result; OCR or indexing did not finish\").to.eql(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search Unknown Term Returns Nothing For It",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/documents/search?query=zq{{$randomAlphaNumeric}}{{$randomAlphaNumeric}}{{$randomAlphaNumeric}}{{$randomAlphaNumeric}}xjw",
+            "description": "Epic step 3. A random string that is not in the document must not return the uploaded document."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Epic document is not in the result for an unknown term\", () => {",
+                  "  pm.expect(pm.response.json().some(d => d.id === pm.collectionVariables.get(\"epicDocumentId\"))).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wait For Summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/documents/{{epicDocumentId}}",
+            "description": "Epic step 4, optional. Runs only when the environment variable checkSummary is \"true\". Needs a configured GenAI provider (Ollama or Gemini). Polls every 5 seconds, up to 36 attempts (about 180 seconds), until summary is a non-blank string."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"checkSummary\") !== \"true\") { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const documentId = pm.collectionVariables.get(\"epicDocumentId\");",
+                  "const attempt = Number(pm.collectionVariables.get(\"epicSummaryAttempts\") || 0);",
+                  "const maxAttempts = 36;",
+                  "const delayMs = 5000;",
+                  "let ready = false;",
+                  "if (documentId && pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  ready = typeof body.summary === \"string\" && body.summary.trim().length > 0;",
+                  "}",
+                  "if (!ready && documentId && attempt < maxAttempts) {",
+                  "  pm.collectionVariables.set(\"epicSummaryAttempts\", attempt + 1);",
+                  "  console.log(\"Summary not ready yet, retry \" + (attempt + 1) + \"/\" + maxAttempts);",
+                  "  setTimeout(() => pm.execution.setNextRequest(pm.info.requestName), delayMs);",
+                  "} else {",
+                  "  pm.collectionVariables.unset(\"epicSummaryAttempts\");",
+                  "  pm.test(\"Epic document ID is known (upload succeeded)\", () => pm.expect(documentId).to.be.a(\"string\").and.not.empty);",
+                  "  pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "  pm.test(\"Document has a non-blank summary within about 180 seconds\", () => {",
+                  "    const summary = pm.response.json().summary;",
+                  "    pm.expect(summary, \"no summary yet; is a GenAI provider running?\").to.be.a(\"string\");",
+                  "    pm.expect(summary.trim()).to.not.be.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "item": [
         {
@@ -1309,6 +1497,36 @@
                 "exec": [
                   "pm.test(\"Cleanup returns 204 or already absent 404\", () => pm.expect(pm.response.code).to.be.oneOf([204, 404]));",
                   "if ([204, 404].includes(pm.response.code)) pm.collectionVariables.unset(\"ocrPngDocumentId\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Epic Test Document",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/v1/documents/{{epicDocumentId}}",
+            "description": "Deletes the document uploaded by the epic folder. Skipped if that upload did not produce an ID."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"epicDocumentId\")) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Empty response\", () => pm.expect(pm.response.text()).to.eql(\"\"));",
+                  "if (pm.response.code === 204) pm.collectionVariables.unset(\"epicDocumentId\");"
                 ]
               }
             }

@@ -33,6 +33,12 @@ CREATE INDEX idx_documents_owner_id ON documents(owner_id);
 CREATE INDEX IF NOT EXISTS idx_documents_created_at ON documents(created_at);
 CREATE INDEX IF NOT EXISTS idx_documents_tag_id ON documents(tag_id);
 
+-- Demo document so the bundled batch sample files import on a fresh database.
+INSERT INTO documents (id, owner_id, title, original_filename, content_type, file_size)
+VALUES ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000000000aa',
+        'Batch demo document', 'batch-demo.pdf', 'application/pdf', 1024)
+ON CONFLICT (id) DO NOTHING;
+
 -- Document accesses imported by the batch worker from external XML access logs.
 CREATE TABLE document_access (
                                  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
